@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DZEULAKLE - Les 72 Anges</title>
+<style>
+body{font-family:Arial,sans-serif;background:#111827;color:#fff;margin:0;padding:20px}
+h1{text-align:center;color:#facc15}
+.sous{text-align:center;color:#d1d5db}
+input{width:100%;padding:14px;border-radius:10px;border:none;font-size:16px;margin:20px 0;box-sizing:border-box}
+.carte{background:#1f2937;border:1px solid #facc15;border-radius:12px;padding:16px;margin:12px 0}
+.carte h2{margin:0;color:#facc15}
+.carte p{margin:6px 0;color:#e5e7eb}
+.num{color:#9ca3af;font-size:14px}
+</style>
+</head>
+<body>
+<h1>DZEULAKLE</h1>
+<p class="sous">Les 72 Anges de la Kabbale</p>
+<input id="recherche" type="text" placeholder="Rechercher un Ange, un Choeur, une date...">
+<div id="liste">Chargement des Anges...</div><script>
+let anges=[];
+function afficher(liste){
+let html="";
+liste.forEach(function(a){
+html+='<div class="carte">';
+html+='<p class="num">Ange '+a.id+' / 72</p>';
+html+='<h2>'+a.name+'</h2>';
+html+='<p><b>Choeur :</b> '+a.choeur+'</p>';
+html+='<p><b>Sphere :</b> '+a.sphere+'</p>';
+html+='<p><b>Archange :</b> '+a.archange+'</p>';
+html+='<p><b>Physique :</b> '+a.physique+'</p>';
+html+='</div>';
+});
+document.getElementById("liste").innerHTML=html||"Aucun Ange trouve.";
+}
+</script>
+<script>
+fetch("anges.json")
+.then(function(r){return r.json();})
+.then(function(data){
+anges=data;
+afficher(anges);
+})
+.catch(function(){
+document.getElementById("liste").innerHTML="Erreur de chargement des Anges.";
+});
+document.getElementById("recherche").addEventListener("input",function(e){
+let q=e.target.value.toLowerCase();
+let resultat=anges.filter(function(a){
+return (a.name+" "+a.choeur+" "+a.sphere+" "+a.archange+" "+a.physique).toLowerCase().includes(q);
+});
+afficher(resultat);
+});
+</script>
+</body>
+</html>
