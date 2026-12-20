@@ -190,3 +190,69 @@ function afficherPsaume() {
 setInterval(afficherPsaume, 1000);
 </script></body>
 </html>
+<script>
+let angesComplets = [];
+fetch("anges.json")
+  .then(r => r.json())
+  .then(data => { angesComplets = data; afficherAngeComplet(); });
+
+function angeDuMoment() {
+  const m = new Date().getHours() * 60 + new Date().getMinutes();
+  return angesComplets[Math.floor(m / 20)];
+}
+
+function afficherAngeComplet() {
+  if (angesComplets.length === 0) return;
+  const a = angeDuMoment();
+  document.getElementById("angeNom").textContent = a.name;
+  document.getElementById("angeInfos").textContent =
+    "Ange " + a.number + " sur 72 • " + a.subtitle +
+    " • Choeur des " + a.choir +
+    " • Archange " + a.archangel;
+  document.getElementById("angeHeures").textContent =
+    "Régence : " + a.timeWindow;
+  document.getElementById("angePsaume").textContent =
+    a.psalmVerse + " Prière d'Invocation : " + a.invocationPrayer;
+}
+setInterval(afficherAngeComplet, 1000);
+
+let voixHomme = null;
+function choisirVoix() {
+  const voix = speechSynthesis.getVoices()
+    .filter(v => v.lang.toLowerCase().startsWith("fr"));
+  const nomsHommes = ["thomas", "paul", "henri", "guillaume",
+    "nicolas", "mathieu", "pierre", "jacques", "daniel", "Muse"];
+  voixHomme =
+    voix.find(v => nomsHommes.some(n =>
+      v.name.toLowerCase().includes(n))) || voix[0] || null;
+}
+speechSynthesis.onvoiceschanged = choisirVoix;
+choisirVoix();
+
+parler = function(texte) {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texte);
+  u.lang = "fr-FR";
+  if (voixHomme) u.voice = voixHomme;
+  u.rate = 0.92;
+  u.pitch = 0.85;
+  speechSynthesis.speak(u);
+};
+
+annoncer = function() {
+  if (angesComplets.length === 0) return;
+  const a = angeDuMoment();
+  const maintenant = new Date();
+  parler(
+    "Il est " + maintenant.getHours() + " heures " +
+    maintenant.getMinutes() + ". " +
+    "Régence de l'Ange " + a.name +
+    ", Ange " + a.number + " sur 72, " + a.subtitle +
+    ", Choeur des " + a.choir +
+    ", Archange " + a.archangel +
+    ", de " + a.timeWindow + ". " +
+    "Verset du " + a.psalmVerse +
+    " Prière d'Invocation : " + a.invocationPrayer
+  );
+};
+</script>
