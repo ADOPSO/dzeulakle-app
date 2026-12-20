@@ -154,5 +154,39 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js");
 }
 </script>
-</body>
+<script>
+let psaumes = [];
+fetch("psaumes.json")
+  .then(r => r.json())
+  .then(data => { psaumes = data; afficherPsaume(); });
+
+annoncer = function(ange) {
+  const p = psaumes.find(x => x.id === ange.id);
+  const maintenant = new Date();
+  let texte =
+    "Il est " + maintenant.getHours() + " heures " +
+    maintenant.getMinutes() + ". " +
+    "Régence de l'Ange " + ange.nom +
+    ", Ange " + ange.id + " sur 72" +
+    ", Choeur des " + ange.choeur +
+    ", de " + heuresRegence(ange.id) + ". ";
+  if (p) {
+    texte += "Verset du " + p.psaume +
+      " Prière d'Invocation : " + p.invocation;
+  }
+  parler(texte);
+};
+
+function afficherPsaume() {
+  if (anges.length === 0 || psaumes.length === 0) return;
+  const m = new Date().getHours() * 60 + new Date().getMinutes();
+  const ange = anges[Math.floor(m / 20)];
+  const p = psaumes.find(x => x.id === ange.id);
+  if (p) {
+    document.getElementById("angePsaume").textContent =
+      p.psaume + " " + p.invocation;
+  }
+}
+setInterval(afficherPsaume, 1000);
+</script></body>
 </html>
