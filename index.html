@@ -3,11 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DZEULAKLE - Les 72 Anges</title>
+<title>DZEULAKLE - Horloge des 72 Anges</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111827">
 <style>
 body{font-family:Arial,sans-serif;background:#111827;color:#fff;margin:0;padding:20px}
-h1{text-align:center;color:#facc15}
+h1{text-align:center;color:#facc15;margin-bottom:4px}
 .sous{text-align:center;color:#d1d5db}
+.horloge{text-align:center;font-size:56px;font-weight:bold;color:#facc15;margin:20px 0 4px}
+.date{text-align:center;color:#d1d5db;margin-bottom:20px}
+.regence{background:#1f2937;border:2px solid #facc15;border-radius:16px;padding:20px;text-align:center;margin:16px 0}
+.regence .label{color:#9ca3af;font-size:14px;letter-spacing:2px}
+.regence h2{color:#facc15;font-size:34px;margin:8px 0}
+.regence p{color:#e5e7eb;margin:6px 0}
+.psaume{font-style:italic;color:#fde68a}
+button{width:100%;padding:16px;font-size:18px;font-weight:bold;background:#facc15;color:#111827;border:none;border-radius:12px;margin:12px 0}
 input{width:100%;padding:14px;border-radius:10px;border:none;font-size:16px;margin:20px 0;box-sizing:border-box}
 .carte{background:#1f2937;border:1px solid #facc15;border-radius:12px;padding:16px;margin:12px 0}
 .carte h2{margin:0;color:#facc15}
@@ -17,42 +27,132 @@ input{width:100%;padding:14px;border-radius:10px;border:none;font-size:16px;marg
 </head>
 <body>
 <h1>DZEULAKLE</h1>
-<p class="sous">Les 72 Anges de la Kabbale</p>
-<input id="recherche" type="text" placeholder="Rechercher un Ange, un Choeur, une date...">
-<div id="liste">Chargement des Anges...</div><script>
-let anges=[];
-function afficher(liste){
-let html="";
-liste.forEach(function(a){
-html+='<div class="carte">';
-html+='<p class="num">Ange '+a.id+' / 72</p>';
-html+='<h2>'+a.name+'</h2>';
-html+='<p><b>Choeur :</b> '+a.choeur+'</p>';
-html+='<p><b>Sphere :</b> '+a.sphere+'</p>';
-html+='<p><b>Archange :</b> '+a.archange+'</p>';
-html+='<p><b>Physique :</b> '+a.physique+'</p>';
-html+='</div>';
-});
-document.getElementById("liste").innerHTML=html||"Aucun Ange trouve.";
+<p class="sous">Horloge parlante des 72 Anges de la Kabbale</p>
+<div class="horloge" id="horloge">--:--:--</div>
+<div class="date" id="date"></div>
+<div class="regence">
+<p class="label">RÉGENCE ACTUELLE</p>
+<h2 id="angeNom">Chargement...</h2>
+<p id="angeInfos"></p>
+<p id="angeHeures"></p>
+<p class="psaume" id="angePsaume"></p>
+<p id="compteARebours"></p>
+</div>
+<button id="boutonVoix">🔊 Activer la voix</button>
+<input id="recherche" placeholder="Rechercher un Ange...">
+<div id="liste"></div><script>
+let anges = [];
+let voixActive = false;
+let dernierAngeId = null;
+
+function formatHeure(minutes) {
+  minutes = minutes % 1440;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return String(h).padStart(2, "0") + "h" + String(m).padStart(2, "0");
 }
-</script>
-<script>
+
+function heuresRegence(id) {
+  const debut = (id - 1) * 20;
+  return formatHeure(debut) + " à " + formatHeure(debut + 20);
+}
+
+function afficherListe(filtre) {
+  const liste = document.getElementById("liste");
+  liste.innerHTML = "";
+  anges
+    .filter(a => a.nom.toLowerCase().includes(filtre.toLowerCase()))
+    .forEach(a => {
+      const div = document.createElement("div");
+      div.className = "carte";
+      div.innerHTML =
+        '<p class="num">Ange ' + a.id + " sur 72</p>" +
+        "<h2>" + a.nom + "</h2>" +
+        "<p><strong>Choeur :</strong> " + a.choeur + "</p>" +
+        "<p><strong>Archange :</strong> " + a.archange + "</p>" +
+        "<p><strong>Régence :</strong> " + heuresRegence(a.id) + "</p>" +
+        "<p>" + a.description + "</p>";
+      liste.appendChild(div);
+    });
+}
+
+document.getElementById("recherche").addEventListener("input", e => {
+  afficherListe(e.target.value);
+});function parler(texte) {
+  if (!voixActive) return;
+  const voix = new SpeechSynthesisUtterance(texte);
+  voix.lang = "fr-FR";
+  voix.rate = 0.9;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(voix);
+}
+
+function annoncer(ange) {
+  const psaume = ange.psaume ? ange.psaume : "";
+  parler(
+    "Régence de l'Ange " + ange.nom +
+    ", Ange " + ange.id + " sur 72" +
+    ", Choeur des " + ange.choeur +
+    ", de " + heuresRegence(ange.id) + ". " + psaume
+  );
+}
+
+function mettreAJour() {
+  const maintenant = new Date();
+  document.getElementById("horloge").textContent =
+    maintenant.toLocaleTimeString("fr-FR");
+  document.getElementById("date").textContent =
+    maintenant.toLocaleDateString("fr-FR", {
+      weekday: "long", day: "numeric", month: "long", year: "numeric"
+    });
+  if (anges.length === 0) return;
+  const minutes = maintenant.getHours() * 60 + maintenant.getMinutes();
+  const index = Math.floor(minutes / 20);
+  const ange = anges[index];
+  document.getElementById("angeNom").textContent = ange.nom;
+  document.getElementById("angeInfos").textContent =
+    "Ange " + ange.id + " sur 72 - Choeur des " + ange.choeur +
+    " - Archange " + ange.archange;
+  document.getElementById("angeHeures").textContent =
+    "Régence : " + heuresRegence(ange.id);
+  document.getElementById("angePsaume").textContent =
+    ange.psaume ? ange.psaume : "Psaume de bénédiction : à ajouter";
+  const secondesRestantes =
+    ((index + 1) * 20 * 60) -
+    (minutes * 60 + maintenant.getSeconds());
+  const min = Math.floor(secondesRestantes / 60);
+  const sec = secondesRestantes % 60;
+  document.getElementById("compteARebours").textContent =
+    "Prochaine régence dans " + min + " min " +
+    String(sec).padStart(2, "0") + " s";
+  if (dernierAngeId !== null && dernierAngeId !== ange.id) {
+    annoncer(ange);
+  }
+  dernierAngeId = ange.id;
+}
+
+document.getElementById("boutonVoix").addEventListener("click", () => {
+  voixActive = true;
+  document.getElementById("boutonVoix").textContent = "🔊 Voix activée";
+  const minutes = new Date().getHours() * 60 + new Date().getMinutes();
+  const ange = anges[Math.floor(minutes / 20)];
+  if (ange) annoncer(ange);
+});
+
 fetch("anges.json")
-.then(function(r){return r.json();})
-.then(function(data){
-anges=data;
-afficher(anges);
-})
-.catch(function(){
-document.getElementById("liste").innerHTML="Erreur de chargement des Anges.";
-});
-document.getElementById("recherche").addEventListener("input",function(e){
-let q=e.target.value.toLowerCase();
-let resultat=anges.filter(function(a){
-return (a.name+" "+a.choeur+" "+a.sphere+" "+a.archange+" "+a.physique).toLowerCase().includes(q);
-});
-afficher(resultat);
-});
+  .then(r => r.json())
+  .then(data => {
+    anges = data;
+    afficherListe("");
+    mettreAJour();
+  });
+
+setInterval(mettreAJour, 1000);
+mettreAJour();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
 </script>
 </body>
 </html>
